@@ -1,0 +1,29 @@
+# Environments & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+
+# Caches & Test output
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Data & Persistence
+data/
+*.sqlite3
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
