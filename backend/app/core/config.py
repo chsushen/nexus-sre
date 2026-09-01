@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     # Persistence
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
     CHROMA_PERSIST_DIR: str = str(Path(__file__).resolve().parent.parent.parent / "data" / "chromadb")
+    CHROMA_SERVER_HOST: str | None = None
+    CHROMA_SERVER_PORT: int = 8000
     INCIDENTS_STORE_PATH: str = str(Path(__file__).resolve().parent.parent.parent / "data" / "incidents.json")
 
     # Logging

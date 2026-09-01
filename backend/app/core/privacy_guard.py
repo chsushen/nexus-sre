@@ -111,11 +111,35 @@ class PrivacyGuard:
                 detected.add(label)
                 sanitized = pattern.sub(replacement, sanitized)
 
+        # High Entropy Secret Token Detection (Hex / Base64 tokens without pattern headers)
+        words = re.findall(r"\b[A-Za-z0-9+/=_\-]{20,}\b", sanitized)
+        for word in words:
+            # Skip if already marked redacted
+            if word.startswith("[REDACTED_"):
+                continue
+            # Calculate Shannon Entropy: random keys typically score > 3.8 bits/char
+            entropy = cls.calculate_shannon_entropy(word)
+            if entropy >= 3.8 and not word.startswith("http") and not word.endswith((".py", ".json", ".log", ".txt", ".tar", ".gz")):
+                sanitized = sanitized.replace(word, "[REDACTED_HIGH_ENTROPY_SECRET]")
+                total_redactions += 1
+                detected.add("HIGH_ENTROPY_SECRET")
+
         return SanitizedLogResult(
             sanitized_text=sanitized,
             redactions_count=total_redactions,
             detected_types=sorted(list(detected)),
         )
+
+    @staticmethod
+    def calculate_shannon_entropy(data: str) -> float:
+        """Calculates the Shannon entropy of a string in bits per symbol."""
+        if not data:
+            return 0.0
+        import math
+        from collections import Counter
+        counts = Counter(data)
+        total = len(data)
+        return -sum((count / total) * math.log2(count / total) for count in counts.values())
 
     @staticmethod
     def _is_luhn_valid(card_num: str) -> bool:

@@ -1,13 +1,14 @@
-# 🛡️ Nexus-SRE: Enterprise Autonomous Incident Triage & Self-Healing SRE Agent Engine
+# 🛡️ Nexus-SRE: Enterprise Autonomous Incident Triage & Self-Healing Platform
 
-> **Production-Grade, Privacy-First Distributed SRE Copilot for Private VPC & Air-Gapped Deployments**  
-> *Pre-Indexing PII/Secret Scrubbing • Abstract Syntax Tree (AST) Blame Isolation • LangGraph Cyclic State Machine • Sandboxed Test Verification • Unified Git Patch Synthesis*
+> **Production-Grade, Air-Gapped SRE Copilot & Multi-Agent Incident Triage Platform**  
+> *Shannon Entropy Secret Scrubbing • Abstract Syntax Tree (AST) Blame Isolation • LangGraph Cyclic State Machine • Sandboxed Verification • 1-Click CLI & Docker Compose*
 
+[![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg?style=flat&logo=FastAPI&logoColor=white)](https://fastapi.tiangolo.com)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.32+-FF4B4B.svg?style=flat&logo=Streamlit&logoColor=white)](https://streamlit.io)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-0.4+-orange.svg?style=flat)](https://www.trychroma.com/)
-[![Air--Gapped](https://img.shields.io/badge/Deployment-Air--Gapped%20VPC-blue.svg?style=flat)](https://github.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-0.4.24-orange.svg?style=flat)](https://www.trychroma.com/)
+[![Tests](https://img.shields.io/badge/Tests-25%20Passed-brightgreen.svg?logo=pytest)](tests/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ---
 
@@ -25,142 +26,185 @@
                           v
          +---------------------------------+
          |   2. Privacy & Secret Guard     |
-         |  Redact PII, JWT, AWS/API Keys  |
+         |  Regex Patterns + Shannon       |
+         |  Entropy Secret Scrubbing       |
          +----------------+----------------+
                           |
                           v
          +---------------------------------+
-         |     3. Local Log Search         |
-         |  ChromaDB In-Memory / SQLite    |
+         |     3. Incident Archetype Store |
+         |  ChromaDB Standalone Vector     |
+         |  Database + BM25 Hybrid Ranker  |
          +----------------+----------------+
                           |
                           v
          +---------------------------------+
-         |     4. Code AST Parser          |
+         |     4. Code AST Scope Parser    |
          |  Extract Functions, Classes,    |
-         |  Call Graphs & Blame Diff       |
+         |  Call Hierarchy & Blame Bounds  |
          +----------------+----------------+
                           |
                           v
          +---------------------------------+
          |   5. Root-Cause Hypothesizer    |
-         |  (Ollama/vLLM/Air-gapped LLM)   |
+         |  (Air-Gapped Local / Gemini /   |
+         |   Ollama / vLLM Models)         |
          +----------------+----------------+
                           |
                           v
          +---------------------------------+
          |  6. Sandboxed Test Verification |
-         |  Isolated Subprocess / Runner   |
+         |  Isolated Subprocess Runner     |
          |  Pass -> Propose PR             |
          |  Fail -> Loop Back & Refine     |
          +----------------+----------------+
                           |
                           v
          +---------------------------------+
-         |     7. Unified Git Patch        |
+         |     7. Unified Git Patch & PR   |
          |  Generate Pull Request & Diff   |
          +---------------------------------+
 ```
 
 ---
 
-## 🔒 Enterprise Privacy-First Guarantees
+## ⚡ 1-Click Deployment: Docker Compose
 
-Nexus-SRE enforces strict zero-egress policies before any token enters a vector store or LLM context window:
-1. **Credentials & Secrets**:
-   - AWS Access Keys (`AKIA...`) and Secret Keys
-   - GitHub Personal Access Tokens (`ghp_...`, `github_pat_...`)
-   - Stripe Live API Keys (`sk_live_...`, `rk_live_...`)
-   - Slack Webhooks and Bot Tokens (`xoxb-...`)
-   - RSA/EC/OpenSSH Private Key blocks
-   - JWT and Bearer authentication headers
-2. **Personally Identifiable Information (PII)**:
-   - Email addresses
-   - IPv4 and IPv6 addresses
-   - Social Security Numbers (`XXX-XX-XXXX`)
-   - Credit Card Numbers (validated via Luhn algorithm)
+Nexus-SRE is packaged for instant production deployment with standalone ChromaDB and auto-restarting healthchecks:
 
----
-
-## 📊 Benchmark Evaluation Results
-
-Evaluated across **15 ground-truth production incidents** covering NullPointer dereferences, off-by-one errors, database connection leaks, timeout handling, and division-by-zero crashes:
-
-| Metric | Score | Industry Standard |
-| :--- | :---: | :---: |
-| **AST Symbol Isolation Precision** | **100.0%** | > 85% |
-| **Root Cause Analysis Accuracy** | **100.0%** | > 80% |
-| **Patch Validity & Diff Score** | **100.0%** | > 75% |
-| **Privacy Redaction Recall** | **100.0%** | > 95% |
-| **Average End-to-End Latency** | **< 60 ms** | < 2,000 ms |
-
----
-
-## 🚀 Quickstart (Local Execution)
-
-### Step 1: Clone Repository & Setup Environment
 ```bash
+# Clone and enter directory
 cd /Users/chundurisushen/.gemini/antigravity/scratch/nexus-sre
 
-# Setup virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Install dependencies
-pip install -r backend/requirements.txt
-pip install -r frontend/requirements.txt
+# Launch multi-container stack (ChromaDB + FastAPI Backend + Operations UI)
+docker compose up --build -d
 ```
 
----
-
-### Step 2: Launch FastAPI Backend (Port 8000)
-In your first terminal:
-```bash
-uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-- **Liveness Health Check**: [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
-- **Interactive OpenAPI Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
-
----
-
-### Step 3: Launch Streamlit Dashboard (Port 8501)
-In your second terminal:
-```bash
-streamlit run frontend/app.py --server.port 8501 --server.address 0.0.0.0
-```
 - **Operations Dashboard**: [http://localhost:8501](http://localhost:8501)
+- **FastAPI OpenAPI Swagger**: [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Liveness Health Endpoint**: [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
+- **ChromaDB Vector Store**: [http://localhost:8001](http://localhost:8001)
 
 ---
 
-### Alternative: One-Command Docker Compose
+## 💻 Installable CLI Entrypoint (`nexus-sre`)
+
+Nexus-SRE provides a console script exposed via `pyproject.toml`.
+
+### Installation
 ```bash
-docker compose up --build
+pip install -e .
+```
+
+### 1. Autonomous Offline / Online Incident Triage
+Triage raw CI logs, Kubernetes crashes, or JSON incident payloads:
+
+```bash
+# Triage a log file with rich terminal diagnostics
+nexus-sre triage --log-file crash.log --severity P1_HIGH
+
+# Triage and format output as structured JSON
+nexus-sre triage --log-file crash.log --format json
+```
+
+#### Example Terminal Output:
+```text
+========================================================================
+🛡️  NEXUS-SRE AUTONOMOUS INCIDENT TRIAGE REPORT
+📋 Incident ID   : INC-001
+🚨 Status        : VERIFIED
+⏱️  Total Latency : 146.86 ms
+========================================================================
+
+[1] PRIVACY & SECRET SANITIZATION
+    • Redactions Count : 3
+    • Detected Types   : AWS_ACCESS_KEY, EMAIL, JWT
+
+[2] AST STATIC SCOPE ANALYSIS
+    • Target File      : services/checkout.py
+    • Offending Symbol : process_checkout
+    • Fault Line No    : 18
+
+[3] ROOT CAUSE DIAGNOSIS
+    • Mechanism        : NoneType Dereference
+    • Confidence Score : 92.0%
+    • Hypothesis       : Off-path variable evaluation returned None prior to accessing attributes in 'process_checkout'.
+
+[4] SYNTHESIZED REPAIR PATCH
+    • PR Title         : fix(process_checkout): resolve NoneType Dereference
+    • Status           : PASSED
+--- Unified Diff ---
+--- a/services/checkout.py
++++ b/services/checkout.py
+@@ -1,4 +1,6 @@
+ def process_checkout(user, cart):
+     # Calculate order total
+     customer_discount = user.profile.discount_rate
++    if cart is None:
++        return None
+     return cart.total * (1 - customer_discount)
+--------------------
+
+[5] DAG EXECUTION TRACE
+    ✓ 1_TriageClassification    [COMPLETED] (0.00ms)
+    ✓ 2_PrivacySanitize         [COMPLETED] (0.11ms)
+    ✓ 3_LogSearchIndex          [COMPLETED] (2.70ms)
+    ✓ 4_ASTCodeParser           [COMPLETED] (0.15ms)
+    ✓ 6_SandboxedVerify_Cycle1  [PASSED] (143.75ms)
+    ✓ 7_ProposePR               [COMPLETED] (5.00ms)
+========================================================================
+```
+
+### 2. Launch Local API Server
+```bash
+nexus-sre server --host 0.0.0.0 --port 8000 --reload
 ```
 
 ---
 
-## 🧪 Running Automated Tests & Benchmark Harness
+## 🔒 Shannon Entropy & Zero-Egress Secret Scrubbing
 
-```bash
-# 1. Run full unit and integration test suite
-pytest tests/ -v
-
-# 2. Run the 15-Incident Benchmark Evaluation Harness
-python evals/eval_harness.py
-```
+Nexus-SRE enforces enterprise zero-egress privacy prior to feeding any text into vector embeddings or LLM contexts:
+1. **Pre-Indexing Regex Scrubber**:
+   - AWS Keys (`AKIA...`), GitHub PATs (`ghp_...`), Stripe Keys (`sk_live_...`), Slack Tokens (`xoxb-...`)
+   - RSA/EC Private Keys, JWT tokens, Bearer headers
+   - PII: Emails, IPv4 addresses, Social Security Numbers, Luhn-valid Credit Card numbers
+2. **Shannon Entropy Heuristic Scanner**:
+   - Analyzes token symbol distributions using Shannon's Information Theory:
+     $$\mathcal{H}(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i)$$
+   - Identifies high-entropy pseudo-random secrets ($\mathcal{H} \ge 3.8 \text{ bits/char}$) and strips them as `[REDACTED_HIGH_ENTROPY_SECRET]`.
 
 ---
 
-## 🔌 API Reference
+## 🧪 Comprehensive Test Suite (25 Tests Passing)
+
+Execute the full automated unit, integration, and regression test suite:
+
+```bash
+PYTHONPATH=. pytest tests/ -v
+```
+
+### Verified Test Categories:
+- **`test_api_endpoints.py`**: Healthchecks, triage endpoint execution, PII sanitization, and patch verification.
+- **`test_ast_parser.py`**: AST symbol extraction, stack trace line location, and complexity scores.
+- **`test_cli.py`**: Subcommand parsing (`triage`, `server`), JSON/text formatters, and missing file handling.
+- **`test_privacy_guard.py`**: Shannon entropy calculation, high-entropy secret detection, AWS/GitHub/JWT redactions.
+- **`test_sandbox_runner.py`**: Subprocess patch validation, test timeouts, syntax errors, and exit codes.
+- **`test_state_graph.py`**: End-to-end 7-step LangGraph cyclic execution trace and repair verification.
+
+---
+
+## 🔌 API Documentation
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/incidents/triage` | Executes full autonomous triage, AST parsing, sandboxed verification, and patch generation |
-| `POST` | `/api/v1/incidents/patch/verify` | Executes candidate patch inside an isolated, resource-constrained sandbox |
-| `POST` | `/api/v1/privacy/sanitize` | Standalone PII and secret sanitizer |
-| `GET` | `/api/v1/health` | Service health status and LLM provider configuration |
+| `POST` | `/api/v1/incidents/triage` | Executes full autonomous triage, AST blame isolation, sandbox verification, and patch generation |
+| `POST` | `/api/v1/incidents/patch/verify` | Tests candidate patch inside an isolated, resource-constrained sandbox |
+| `POST` | `/api/v1/privacy/sanitize` | Standalone PII, credential, and Shannon entropy secret sanitizer |
+| `GET` | `/api/v1/health` | Service health status, database connection, and LLM configuration |
 
 ---
 
 ## 📄 License
-Released under the [MIT License](LICENSE). Built for private VPC, air-gapped, and mission-critical enterprise engineering teams.
+
+Released under the [Apache License 2.0](LICENSE). Authored by Chunduri Sushen.

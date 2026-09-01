@@ -22,8 +22,9 @@ RUN pip install --upgrade pip && \
     pip install -r backend_reqs.txt && \
     pip install -r frontend_reqs.txt
 
-# Copy repository
+# Copy repository and install CLI package
 COPY . .
+RUN pip install -e .
 
 # Ensure storage directories
 RUN mkdir -p /app/data/chromadb

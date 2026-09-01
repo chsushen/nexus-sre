@@ -60,3 +60,25 @@ def test_redact_rsa_private_key():
     assert "-----BEGIN RSA PRIVATE KEY-----" not in res.sanitized_text
     assert "[REDACTED_PRIVATE_KEY]" in res.sanitized_text
     assert "PRIVATE_KEY" in res.detected_types
+
+
+def test_shannon_entropy_calculation():
+    # Low entropy repeated / simple text
+    low_entropy = PrivacyGuard.calculate_shannon_entropy("aaaaaaaaaaaaaaaaaaaa")
+    assert low_entropy == 0.0
+
+    english_text = PrivacyGuard.calculate_shannon_entropy("the quick brown fox jumps over the lazy dog")
+    assert 3.0 <= english_text <= 4.8
+
+    # High entropy pseudorandom secret token
+    random_secret = "4f8b9e1a3c7d5e2f8a0b4c6d9e1f3a5b"
+    high_entropy = PrivacyGuard.calculate_shannon_entropy(random_secret)
+    assert high_entropy >= 3.8
+
+
+def test_redact_high_entropy_secret():
+    raw = "Unknown token failure with secret 9b7a6c5d4e3f2a1b0c9d8e7f6a5b4c3d in environment."
+    res = privacy_guard.sanitize(raw)
+    assert "9b7a6c5d4e3f2a1b0c9d8e7f6a5b4c3d" not in res.sanitized_text
+    assert "[REDACTED_HIGH_ENTROPY_SECRET]" in res.sanitized_text
+    assert "HIGH_ENTROPY_SECRET" in res.detected_types

@@ -1,9 +1,31 @@
 services:
+  chromadb:
+    image: chromadb/chroma:0.4.24
+    container_name: nexus_sre_chromadb
+    ports:
+      - "8001:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+      - PERSIST_DIRECTORY=/chroma/chroma
+      - ANONYMIZED_TELEMETRY=FALSE
+    volumes:
+      - ./data/chromadb:/chroma/chroma
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/heartbeat || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
   nexus-sre:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: nexus_sre_engine
+    depends_on:
+      chromadb:
+        condition: service_healthy
     ports:
       - "8000:8000"  # FastAPI Backend & OpenAPI Docs
       - "8501:8501"  # Streamlit Operations Dashboard
@@ -12,6 +34,8 @@ services:
       - BACKEND_PORT=8000
       - BACKEND_URL=http://localhost:8000/api/v1
       - LLM_PROVIDER=local
+      - CHROMA_SERVER_HOST=chromadb
+      - CHROMA_SERVER_PORT=8000
       - CHROMA_PERSIST_DIR=/app/data/chromadb
       - LOG_LEVEL=INFO
     volumes:

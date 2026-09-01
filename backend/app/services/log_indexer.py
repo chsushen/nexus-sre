@@ -20,10 +20,26 @@ class LocalLogIndexer:
 
     def __init__(self, persist_dir: str = settings.CHROMA_PERSIST_DIR):
         self.persist_dir = persist_dir
-        self.chroma_client = chromadb.PersistentClient(
-            path=persist_dir,
-            settings=ChromaSettings(anonymized_telemetry=False),
-        )
+        chroma_host = os.environ.get("CHROMA_SERVER_HOST") or settings.CHROMA_SERVER_HOST
+        if chroma_host:
+            try:
+                chroma_port = int(os.environ.get("CHROMA_SERVER_PORT") or settings.CHROMA_SERVER_PORT)
+                self.chroma_client = chromadb.HttpClient(
+                    host=chroma_host,
+                    port=chroma_port,
+                    settings=ChromaSettings(anonymized_telemetry=False),
+                )
+            except Exception as e:
+                logger.warning(f"Failed to connect to remote ChromaDB at {chroma_host}: {e}. Falling back to PersistentClient.")
+                self.chroma_client = chromadb.PersistentClient(
+                    path=persist_dir,
+                    settings=ChromaSettings(anonymized_telemetry=False),
+                )
+        else:
+            self.chroma_client = chromadb.PersistentClient(
+                path=persist_dir,
+                settings=ChromaSettings(anonymized_telemetry=False),
+            )
         self.collection = self.chroma_client.get_or_create_collection(
             name="nexus_sre_incidents",
             metadata={"hnsw:space": "cosine"},
