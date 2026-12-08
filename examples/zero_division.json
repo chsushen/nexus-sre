@@ -1,0 +1,9 @@
+{
+  "incident_id": "EX-001",
+  "title": "ZeroDivisionError in compute_ratio",
+  "raw_logs": "ERROR ratio job failed for admin@example.com\nZeroDivisionError: division by zero",
+  "stack_trace": "Traceback (most recent call last):\n  File \"services/calc.py\", line 2, in compute_ratio\n    return a / b\nZeroDivisionError: division by zero",
+  "code_snippet": "def compute_ratio(a, b):\n    return a / b",
+  "file_path": "services/calc.py",
+  "severity": "P2_MEDIUM"
+}

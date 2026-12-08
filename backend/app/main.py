@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Enterprise Autonomous Incident Triage & Self-Healing SRE Agent Engine for private VPC & air-gapped environments.",
+    description="Rule-based incident triage prototype: secret redaction, stack-trace parsing and template patch suggestionss.",
     lifespan=lifespan,
 )
 
@@ -42,7 +42,7 @@ async def root():
     return {
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
-        "mode": "Air-Gapped / Private VPC Ready",
+        "mode": "local (rule-based, no LLM)",
         "docs_url": "/docs",
         "health_check": "/api/v1/health",
     }

@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     REQUIRE_AUTH: bool = False
 
     # LLM Provider Configuration
-    # Options: "local" (deterministic air-gapped), "ollama", "vllm", "openai", "anthropic", "gemini"
+    # Only "local" (rule-based, no LLM) is implemented. Other provider names are
+    # accepted here but not used anywhere yet.
     LLM_PROVIDER: str = "local"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "deepseek-coder:6.7b"

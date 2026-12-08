@@ -24,7 +24,9 @@ def test_state_graph_full_lifecycle():
 
     # 1. Check metadata and status
     assert response.incident_id == "TEST-INC-99"
-    assert response.status in [IncidentStatus.VERIFIED, IncidentStatus.PATCH_GENERATED]
+    # No reproduction test supplied -> import check only, so never VERIFIED.
+    assert response.status == IncidentStatus.PATCH_GENERATED
+    assert response.root_cause.confidence_score is None
     assert response.total_latency_ms > 0
 
     # 2. Check privacy redaction occurred
@@ -48,5 +50,35 @@ def test_state_graph_full_lifecycle():
     assert "2_PrivacySanitize" in step_names
     assert "3_LogSearchIndex" in step_names
     assert "4_ASTCodeParser" in step_names
-    assert any("6_SandboxedVerify" in s for s in step_names)
+    assert any("6_ImportCheck" in s for s in step_names)
     assert "7_ProposePR" in step_names
+
+
+def _zero_div_payload(test_code):
+    return IncidentPayload(
+        incident_id="TEST-INC-100",
+        title="Zero division",
+        raw_logs="ZeroDivisionError: division by zero",
+        stack_trace=(
+            'Traceback (most recent call last):\n'
+            '  File "services/calc.py", line 2, in compute_ratio\n'
+            '    return a / b\n'
+            'ZeroDivisionError: division by zero'
+        ),
+        code_snippet="def compute_ratio(a, b):\n    return a / b",
+        file_path="services/calc.py",
+        reproduction_test=test_code,
+    )
+
+
+def test_user_reproduction_test_can_verify_patch():
+    test_code = "from service import compute_ratio\n\ndef test_zero():\n    assert compute_ratio(1, 0) == 0.0\n"
+    response = graph_orchestrator.run_pipeline(_zero_div_payload(test_code))
+    assert response.status == IncidentStatus.VERIFIED
+    assert any("6_ReproductionTest" in s.step_name for s in response.dag_execution_trace)
+
+
+def test_failing_user_test_is_not_reported_verified():
+    test_code = "from service import compute_ratio\n\ndef test_zero():\n    assert compute_ratio(1, 0) == 42\n"
+    response = graph_orchestrator.run_pipeline(_zero_div_payload(test_code))
+    assert response.status == IncidentStatus.PATCH_GENERATED

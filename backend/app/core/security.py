@@ -37,7 +37,7 @@ class SecurityGuard:
         """Provides minimal safe environment variables for sandboxed subprocesses."""
         safe_keys = ["PATH", "LANG", "LC_ALL", "PYTHONPATH"]
         env = {k: os.environ[k] for k in safe_keys if k in os.environ}
-        # Disable python cache writes and ensure isolated execution
+        # Disable python cache writes (this does not isolate the process)
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONUNBUFFERED"] = "1"
         return env

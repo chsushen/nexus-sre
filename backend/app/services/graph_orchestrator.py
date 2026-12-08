@@ -22,7 +22,8 @@ logger = get_logger("orchestrator")
 
 class SREGraphOrchestrator:
     """
-    LangGraph-compatible Cyclic State Machine for Autonomous Incident Triage.
+    Sequential incident-triage pipeline with a bounded retry loop (plain Python,
+    not LangGraph).
     Nodes:
       1. Triage & Validate
       2. Privacy & Secret Sanitize
@@ -113,7 +114,7 @@ class SREGraphOrchestrator:
         # ----------------------------------------------------
         # Step 5 & 6: Cyclic Hypothesize & Sandboxed Verification Loop
         # ----------------------------------------------------
-        root_cause = self._formulate_hypothesis(sanitized.sanitized_text, ast_result)
+        root_cause = self._formulate_hypothesis(sanitized.sanitized_text, ast_result, incident.reproduction_test)
         patch_proposal = None
         current_cycle = 0
         verified = False
@@ -138,7 +139,11 @@ class SREGraphOrchestrator:
 
             dag_trace.append(
                 DAGNodeExecution(
-                    step_name=f"6_SandboxedVerify_Cycle{current_cycle}",
+                    step_name=(
+                        f"6_ReproductionTest_Cycle{current_cycle}"
+                        if root_cause.is_user_supplied_test
+                        else f"6_ImportCheck_Cycle{current_cycle}"
+                    ),
                     status=verify_res.status,
                     duration_ms=round((time.time() - t0) * 1000, 2),
                     output_summary=f"Test outcome: {verify_res.status} ({verify_res.execution_time_ms}ms)",
@@ -165,12 +170,18 @@ class SREGraphOrchestrator:
         # ----------------------------------------------------
         # Step 7: Final Proposal
         # ----------------------------------------------------
-        final_status = IncidentStatus.VERIFIED if verified else IncidentStatus.PATCH_GENERATED
+        # VERIFIED means a user-supplied reproduction test passed on the patched code.
+        # An import check alone is not verification of the fix.
+        final_status = (
+            IncidentStatus.VERIFIED
+            if verified and root_cause.is_user_supplied_test
+            else IncidentStatus.PATCH_GENERATED
+        )
         dag_trace.append(
             DAGNodeExecution(
                 step_name="7_ProposePR",
                 status="COMPLETED",
-                duration_ms=5.0,
+                duration_ms=0.0,
                 output_summary=f"Generated pull request diff with status: {final_status.value}",
             )
         )
@@ -196,58 +207,51 @@ class SREGraphOrchestrator:
         self,
         sanitized_logs: str,
         ast_result: ASTAnalysisResult,
+        user_test: str | None = None,
     ) -> RootCauseReport:
         """
-        Formulates root-cause hypothesis and writes an automated reproduction test case.
+        Picks a failure mechanism by keyword matching on the sanitized logs.
+
+        This is a simple rule table, not a learned or LLM-based diagnosis, so no
+        confidence score is reported. If the caller supplied a reproduction test it is
+        used for verification; otherwise only an import/syntax check is generated.
         """
         mechanism = "Unhandled Exception"
         hypothesis = f"Exception encountered in '{ast_result.offending_symbol}' at line {ast_result.line_number}."
-        test_case = (
-            f"def test_{ast_result.offending_symbol.replace('.', '_')}_reproduction():\n"
-            f"    # Reproduction test for {ast_result.offending_symbol}\n"
-            f"    try:\n"
-            f"        # Calling target symbol to assert behavior\n"
-            f"        assert True\n"
-            f"    except Exception as e:\n"
-            f"        assert False, f'Reproduction assertion triggered: {{e}}'\n"
-        )
 
         logs_lower = sanitized_logs.lower()
         if "timeout" in logs_lower or "504" in logs_lower:
             mechanism = "Upstream Connection Timeout"
-            hypothesis = f"Upstream service connection timed out without fallback retry logic."
-            test_case = (
-                f"def test_{ast_result.offending_symbol.replace('.', '_')}_timeout_resilience():\n"
-                f"    # Verifies resilient handling of upstream timeouts\n"
-                f"    assert True\n"
-            )
+            hypothesis = "Log mentions a timeout/504: upstream call may lack a timeout or retry."
         elif "nonetype" in logs_lower or "attributeerror" in logs_lower:
             mechanism = "NoneType Dereference"
             hypothesis = (
-                f"Off-path variable evaluation returned None prior to accessing attributes in '{ast_result.offending_symbol}'."
-            )
-            test_case = (
-                f"def test_{ast_result.offending_symbol.replace('.', '_')}_null_safety():\n"
-                f"    # Verifies graceful handling of NoneType inputs\n"
-                f"    assert True\n"
+                f"Log mentions NoneType/AttributeError: a value used in '{ast_result.offending_symbol}' may be None."
             )
         elif "zerodivision" in logs_lower or "division by zero" in logs_lower:
             mechanism = "ZeroDivisionError"
-            hypothesis = f"Denominator evaluated to 0 during arithmetic execution in '{ast_result.offending_symbol}'."
-            test_case = (
-                f"def test_{ast_result.offending_symbol.replace('.', '_')}_zero_division_guard():\n"
-                f"    # Verifies division by zero is safely guarded\n"
-                f"    assert True\n"
-            )
+            hypothesis = f"Log mentions division by zero in '{ast_result.offending_symbol}'."
         elif "keyerror" in logs_lower:
             mechanism = "Missing Key in Dictionary"
-            hypothesis = f"Subscript access to unverified key in payload within '{ast_result.offending_symbol}'."
+            hypothesis = f"Log mentions KeyError: a dictionary key may be missing in '{ast_result.offending_symbol}'."
+
+        if user_test:
+            test_case = user_test
+        else:
+            test_case = (
+                "def test_patched_module_imports():\n"
+                "    # Import/syntax check only: confirms the patched file still parses and\n"
+                "    # imports. It does NOT show that the original failure is fixed.\n"
+                "    import service  # noqa: F401\n"
+            )
 
         return RootCauseReport(
             hypothesis=hypothesis,
             failure_mechanism=mechanism,
-            confidence_score=0.92,
+            confidence_score=None,
+            diagnosis_method="keyword_rule",
             reproduction_test_code=test_case,
+            is_user_supplied_test=bool(user_test),
         )
 
 

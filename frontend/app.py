@@ -9,7 +9,7 @@ import streamlit as st
 
 # Page Configuration
 st.set_page_config(
-    page_title="Nexus-SRE: Autonomous Incident Triage & Self-Healing",
+    page_title="Nexus-SRE: rule-based incident triage prototype",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -112,7 +112,7 @@ with st.sidebar:
     is_online, health_info = check_backend_health()
     if is_online:
         st.success(f"🟢 Backend Online ({health_info.get('llm_provider', 'local').upper()} Mode)", icon="✅")
-        st.caption(f"Air-Gapped: {health_info.get('air_gapped_mode', True)} • Timeout: {health_info.get('sandbox_timeout_sec')}s")
+        st.caption(f"Mode: rule-based, no LLM • Timeout: {health_info.get('sandbox_timeout_sec')}s")
     else:
         st.warning("🟠 Backend Connecting / Offline...", icon="⚠️")
         st.caption(f"Target: `{BACKEND_URL}`")
@@ -139,7 +139,7 @@ with st.sidebar:
 # ==============================================================================
 st.markdown('<div class="main-title">Nexus-SRE Agent Engine</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="sub-title">Enterprise Autonomous SRE: PII Scrubbing ➔ AST Blame Isolation ➔ Sandboxed Verification ➔ Verifiable Pull Requests</div>',
+    '<div class="sub-title">Prototype: secret redaction ➔ stack-trace parsing ➔ keyword-rule diagnosis ➔ template patch (review before use)</div>',
     unsafe_allow_html=True,
 )
 
@@ -273,11 +273,11 @@ with tab_triage:
             st.code(ast_info.get("context_code", ""), language="python")
 
         # Section 4: Root Cause Hypothesis & Sandboxed Verification
-        st.markdown("#### 4. 🧪 Root Cause & Sandboxed Verification")
+        st.markdown("#### 4. 🧪 Rule-based Diagnosis & Test Check")
         rc = res.get("root_cause", {})
         st.info(f"**Mechanism**: {rc.get('failure_mechanism')}\n\n**Hypothesis**: {rc.get('hypothesis')}")
 
-        with st.expander("Reproduction Test Case"):
+        with st.expander("Test run on the patched code"):
             st.code(rc.get("reproduction_test_code", ""), language="python")
 
         # Section 5: Unified Git Patch & Pull Request Proposal
@@ -295,7 +295,7 @@ with tab_triage:
 # ------------------------------------------------------------------------------
 with tab_eval:
     st.markdown("### 📊 Benchmark Evaluation Harness")
-    st.caption("Evaluate Nexus-SRE against 15 ground-truth enterprise incidents.")
+    st.caption("Run the rules on 15 example incidents written by the author (not real-world data).")
 
     if st.button("🚀 Run 15-Incident Benchmark Evaluation", type="primary"):
         with st.spinner("Running full evaluation suite..."):
@@ -311,7 +311,7 @@ with tab_eval:
                 with col_e2:
                     st.metric("Root Cause Accuracy", f"{metrics['root_cause_accuracy']}%")
                 with col_e3:
-                    st.metric("Patch Validity Score", f"{metrics['patch_validity_score']}%")
+                    st.metric("Patch Produced (not checked)", f"{metrics['patch_validity_score']}%")
                 with col_e4:
                     st.metric("Redaction Recall", f"{metrics['privacy_redaction_recall']}%")
 
@@ -322,7 +322,7 @@ with tab_eval:
 # TAB 3: STANDALONE PRIVACY GUARD
 # ------------------------------------------------------------------------------
 with tab_privacy:
-    st.markdown("### 🔐 Standalone Enterprise Privacy Guard")
+    st.markdown("### 🔐 Secret & PII Redaction")
     st.caption("Test secret and PII scrubbers on arbitrary log chunks, telemetry traces, or request dumps.")
 
     sample_secret_text = st.text_area(

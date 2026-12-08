@@ -43,6 +43,12 @@ def create_parser() -> argparse.ArgumentParser:
         help="Incident severity level (default: P1_HIGH).",
     )
     triage_parser.add_argument(
+        "--test-file",
+        type=str,
+        default=None,
+        help="Optional pytest file that reproduces the failure. Only with this can a patch be marked VERIFIED.",
+    )
+    triage_parser.add_argument(
         "--format",
         "-f",
         type=str,
@@ -76,7 +82,7 @@ def create_parser() -> argparse.ArgumentParser:
 
 
 def run_triage(args: argparse.Namespace) -> int:
-    """Executes offline or local incident triage using the LangGraph state orchestrator."""
+    """Runs incident triage locally with the rule-based pipeline."""
     log_path = Path(args.log_file).resolve()
     if not log_path.exists():
         print(f"❌ Error: Specified log file not found at {log_path}", file=sys.stderr)
@@ -114,7 +120,14 @@ def run_triage(args: argparse.Namespace) -> int:
         if "Traceback" in raw_content or "File " in raw_content:
             stack_trace = raw_content
 
+    reproduction_test = None
+    if getattr(args, "test_file", None):
+        reproduction_test = Path(args.test_file).read_text(encoding="utf-8")
+    elif isinstance(locals().get("parsed_json"), dict):
+        reproduction_test = locals()["parsed_json"].get("reproduction_test")
+
     payload = IncidentPayload(
+        reproduction_test=reproduction_test,
         incident_id=incident_id,
         title=title,
         raw_logs=raw_logs,
@@ -150,12 +163,13 @@ def run_triage(args: argparse.Namespace) -> int:
 
     print("\n[3] ROOT CAUSE DIAGNOSIS")
     print(f"    • Mechanism        : {result.root_cause.failure_mechanism}")
-    print(f"    • Confidence Score : {result.root_cause.confidence_score * 100:.1f}%")
+    print(f"    • Method           : {result.root_cause.diagnosis_method} (no confidence score; review the hypothesis)")
     print(f"    • Hypothesis       : {result.root_cause.hypothesis}")
 
     print("\n[4] SYNTHESIZED REPAIR PATCH")
     print(f"    • PR Title         : {result.patch.pr_title}")
-    print(f"    • Status           : {result.patch.verification_status}")
+    check_kind = "reproduction test" if result.root_cause.is_user_supplied_test else "import check only, fix NOT verified"
+    print(f"    • Test status      : {result.patch.verification_status} ({check_kind})")
     print("--- Unified Diff ---")
     print(result.patch.unified_diff.strip())
     print("--------------------")

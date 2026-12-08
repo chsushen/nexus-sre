@@ -66,7 +66,7 @@ def run_evaluation_benchmark(dataset_path: str | None = None) -> dict:
         if rc_correct:
             root_cause_matches += 1
 
-        # 3. Patch Validity
+        # 3. Patch produced (non-empty diff; does NOT check that the patch fixes anything)
         has_patch = bool(res.patch and res.patch.unified_diff and len(res.patch.unified_diff.strip()) > 0)
         if has_patch:
             valid_patches += 1
@@ -76,7 +76,8 @@ def run_evaluation_benchmark(dataset_path: str | None = None) -> dict:
         total_expected_secrets += len(expected_secrets)
         detected_secrets = res.sanitized_logs.detected_types
         for s in expected_secrets:
-            if s in detected_secrets or res.sanitized_logs.redactions_count > 0:
+            # Count a hit only if that specific secret type was detected.
+            if s in detected_secrets:
                 privacy_redaction_hits += 1
 
         results_table.append({
@@ -115,7 +116,7 @@ def run_evaluation_benchmark(dataset_path: str | None = None) -> dict:
     print("==================================================================")
     print(f"• AST Symbol Isolation Precision : {metrics['symbol_isolation_precision']}%")
     print(f"• Root Cause Analysis Accuracy   : {metrics['root_cause_accuracy']}%")
-    print(f"• Patch Validity & Diff Score    : {metrics['patch_validity_score']}%")
+    print(f"• Patch produced (non-empty diff): {metrics['patch_validity_score']}%")
     print(f"• Privacy Redaction Recall       : {metrics['privacy_redaction_recall']}%")
     print(f"• Average Pipeline Latency       : {metrics['average_triage_latency_ms']} ms")
     print("==================================================================\n")

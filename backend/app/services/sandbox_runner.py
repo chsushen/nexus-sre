@@ -11,8 +11,10 @@ from ..models.schemas import PatchVerificationResponse
 
 class SandboxRunnerService:
     """
-    Executes reproduction test cases and proposed code patches in an
-    isolated, resource-constrained subprocess sandbox with strict timeouts.
+    Runs the test against the patched code in a temporary directory, in a separate
+    Python subprocess with a timeout and a reduced set of environment variables.
+    NOTE: this is not a security sandbox (no network, filesystem or CPU/memory
+    isolation). Do not run untrusted code with it.
     """
 
     def __init__(self, timeout_seconds: int = settings.SANDBOX_TIMEOUT_SECONDS):

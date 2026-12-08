@@ -14,8 +14,9 @@ logger = get_logger("log_indexer")
 
 class LocalLogIndexer:
     """
-    Air-gapped local vector indexer using ChromaDB and BM25Okapi.
-    Runs 100% on-premises / in-memory without external cloud egress.
+    Local incident indexer using ChromaDB (vector) and BM25Okapi (keyword).
+    No cloud APIs are called. Note: ChromaDB's default embedding function downloads a
+    small embedding model the first time it runs, so the very first run needs network.
     """
 
     def __init__(self, persist_dir: str = settings.CHROMA_PERSIST_DIR):

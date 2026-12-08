@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nexus-sre"
 version = "1.0.0"
-description = "Autonomous Enterprise SRE Incident Triage, AST Root-Cause Analysis, and Self-Healing Platform"
+description = "Rule-based incident triage prototype: secret redaction, stack-trace parsing and template patch suggestions"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 authors = [
     { name = "Chunduri Sushen", email = "sushen.chunduri@example.com" }
 ]
-keywords = ["sre", "incident-triage", "devops", "self-healing", "ast", "langgraph", "llm"]
+keywords = ["sre", "incident-triage", "devops", "secret-redaction", "ast"]
 dependencies = [
     "fastapi>=0.110.0",
     "uvicorn[standard]>=0.28.0",

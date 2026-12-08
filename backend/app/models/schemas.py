@@ -50,8 +50,13 @@ class ASTAnalysisResult(BaseModel):
 class RootCauseReport(BaseModel):
     hypothesis: str
     failure_mechanism: str
-    confidence_score: float = Field(ge=0.0, le=1.0)
+    # Diagnosis is a keyword rule match, so no calibrated confidence is available.
+    confidence_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    diagnosis_method: str = "keyword_rule"
     reproduction_test_code: str
+    # True only when the caller supplied a real reproduction test; otherwise the test
+    # is an import/syntax check of the patched code.
+    is_user_supplied_test: bool = False
 
 
 class PatchProposal(BaseModel):
@@ -82,6 +87,9 @@ class IncidentPayload(BaseModel):
     file_path: str = "app/service.py"
     commit_hash: str = "c0ffee1"
     severity: IncidentSeverity = IncidentSeverity.P1_HIGH
+    # Optional pytest code that reproduces the failure. Only when this is given can a
+    # patch reach status VERIFIED; without it the pipeline runs an import check only.
+    reproduction_test: str | None = None
 
 
 class IncidentTriageResponse(BaseModel):
